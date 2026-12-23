@@ -284,6 +284,8 @@ sparksql_dialect.bracket_sets("angle_bracket_pairs").update(
 
 # Real Segments
 sparksql_dialect.replace(
+    # https://spark.apache.org/docs/latest/sql-ref-syntax-qry-select-lateral-subquery.html
+    PreTableFunctionKeywordsGrammar=OneOf("LATERAL"),
     LateralColumnAliasExpressionGrammar=Sequence(
         Ref("ExpressionSegment"),
         Ref("AliasExpressionSegment"),
@@ -3502,11 +3504,20 @@ class FromExpressionElementSegment(ansi.FromExpressionElementSegment):
     """A table expression.
 
     Enhanced from ANSI to allow for `LATERAL VIEW` clause
+
+    The prefix keywords are only keywords when a table expression follows them.
+    As a plain optional prefix they would make a table with the same name, e.g.
+    `FROM stream`, unparsable.
     """
 
     match_grammar = Sequence(
-        Ref("PreTableFunctionKeywordsGrammar", optional=True),
-        OptionallyBracketed(Ref("TableExpressionSegment")),
+        OneOf(
+            Sequence(
+                Ref("PreTableFunctionKeywordsGrammar"),
+                OptionallyBracketed(Ref("TableExpressionSegment")),
+            ),
+            OptionallyBracketed(Ref("TableExpressionSegment")),
+        ),
         Ref("SamplingExpressionSegment", optional=True),
         Ref(
             "AliasExpressionSegment",
